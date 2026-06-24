@@ -127,33 +127,36 @@ TEST_PAIRS = [
 ]
 
 
-embed_model = HuggingFaceEmbedding(
+def run_recall_test():
+    embed_model = HuggingFaceEmbedding(
                                     model_name="intfloat/multilingual-e5-base",
                                 )
 
-qd = qdrant_client.QdrantClient(
-                host="localhost",
-                port=6333,
-            )
+    qd = qdrant_client.QdrantClient(
+                    host="qdrant",
+                    port=6333,
+                )
 
-def recall_at_k(pairs: list[dict], k: int) -> float:
-    hits = 0
-    for pair in pairs:
-        q_vec = embed_model.get_text_embedding("query: " + pair["question"])
-        results = qd.query_points(
-            collection_name="books",
-            query=q_vec,
-            limit=k,
-            with_payload=True
-        ).points
+    def recall_at_k(pairs: list[dict], k: int) -> float:
+        hits = 0
+        for pair in pairs:
+            q_vec = embed_model.get_text_embedding("query: " + pair["question"])
+            results = qd.query_points(
+                collection_name="books",
+                query=q_vec,
+                limit=k,
+                with_payload=True
+            ).points
+            
+            if any(r.payload.get("book") == pair["book"] for r in results):
+                hits += 1
+        return hits / len(pairs)
+    
+    print("Оценка качества поиска:")
+    for k in [1, 3, 5]:
+        score = recall_at_k(TEST_PAIRS, k)
+        status = "✓" if score >= 0.7 else "✗"
+        print(f"  Recall@{k} = {score:.2f}  {status}")
         
-        if any(r.payload.get("book") == pair["book"] for r in results):
-            hits += 1
-    return hits / len(pairs)
-
-
-print("Оценка качества поиска:")
-for k in [1, 3, 5]:
-    score = recall_at_k(TEST_PAIRS, k)
-    status = "✓" if score >= 0.7 else "✗"
-    print(f"  Recall@{k} = {score:.2f}  {status}")
+if __name__ == "__main__":
+    run_recall_test()

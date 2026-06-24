@@ -171,3 +171,17 @@ RAG_PROJECT/
 ├── .dockerignore                # Исключения для Docker
 └── .gitignore                   # Исключения для Git
 ```
+
+## Запуск тестов
+
+### Запуск pytest
+
+```bash
+docker compose exec backend pytest
+```
+
+### Запуск recall test
+
+```bash
+docker compose exec backend python tests/recall_test.py
+```
